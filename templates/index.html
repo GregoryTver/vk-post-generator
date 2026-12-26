@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Генератор постов для товаров: заголовок, польза, CTA и хэштеги за несколько секунд.">
+  <meta name="theme-color" content="#6757f5">
+  <title>PostCraft — генератор постов для товаров</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%236757f5'/%3E%3Ctext x='50' y='71' font-size='58' text-anchor='middle' fill='white'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>
+          <span class="brand-name">PostCraft</span>
+          <span class="brand-sub">генератор постов для товаров</span>
+        </span>
+      </a>
+      <span class="header-badge">Flask · без нейросетей</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Готовый текст за пару секунд</p>
+        <h1>Посты для товаров,<br><span class="grad">которые хочется прочитать</span></h1>
+        <p class="lead">
+          Опишите товар и выберите настроение — генератор соберёт заголовок,
+          основной текст, пользу для покупателя, CTA и хэштеги.
+        </p>
+      </section>
+
+      <div class="workspace">
+        <!-- ЛЕВАЯ КОЛОНКА: форма -->
+        <section class="card form-card" aria-labelledby="form-title">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Шаг 1</p>
+              <h2 id="form-title">Расскажите о товаре</h2>
+            </div>
+          </div>
+
+          <form method="post" action="/" class="post-form">
+            <div class="field">
+              <label for="product">Название товара</label>
+              <input
+                type="text"
+                id="product"
+                name="product"
+                value="{{ form.product }}"
+                placeholder="Например: кожаная куртка"
+                maxlength="80"
+                autocomplete="off"
+              >
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="description">Описание товара <span class="req" aria-hidden="true">*</span></label>
+                <span class="counter" id="descriptionCounter">0 / 600</span>
+              </div>
+              <textarea
+                id="description"
+                name="description"
+                rows="5"
+                maxlength="600"
+                placeholder="Что это за товар? Из чего сделан, для кого, чем отличается?"
+                {% if error %}aria-invalid="true" aria-describedby="descriptionError"{% endif %}
+              >{{ form.description }}</textarea>
+              {% if error %}
+                <p class="field-error" id="descriptionError">{{ error }}</p>
+              {% endif %}
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <label for="price">Цена или выгода <span class="optional">необязательно</span></label>
+                <input
+                  type="text"
+                  id="price"
+                  name="price"
+                  value="{{ form.price }}"
+                  placeholder="2 990 ₽ или скидка 20%"
+                  maxlength="120"
+                  autocomplete="off"
+                >
+              </div>
+
+              <div class="field">
+                <label for="mood">Настроение поста</label>
+                <div class="select-wrap">
+                  <select id="mood" name="mood">
+                    {% for key, mood in moods.items() %}
+                      <option value="{{ key }}" {% if form.mood == key %}selected{% endif %}>
+                        {{ mood.emoji[0] }} {{ mood.name }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-generate">
+              <span aria-hidden="true">✨</span>
+              <span>Сформировать пост</span>
+            </button>
+            <p class="form-note">Демо работает на шаблонах: без API, регистрации и базы данных.</p>
+          </form>
+        </section>
+
+        <!-- ПРАВАЯ КОЛОНКА: результат -->
+        <section class="card result-card" aria-labelledby="result-title">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Шаг 2</p>
+              <h2 id="result-title">Готовый пост</h2>
+            </div>
+            {% if post %}
+              <span class="mood-pill">
+                {{ moods[form.mood].emoji[0] }} {{ moods[form.mood].name }}
+              </span>
+            {% endif %}
+          </div>
+
+          {% if error and not post %}
+            <div class="alert" role="alert">
+              <span aria-hidden="true">⚠️</span>
+              <span>{{ error }}</span>
+            </div>
+          {% endif %}
+
+          {% if post %}
+            <pre class="post-text" id="postText">{{ post }}</pre>
+          {% else %}
+            <div class="empty">
+              <div class="empty-icon" aria-hidden="true">✍️</div>
+              <h3>Здесь появится ваш пост</h3>
+              <p>Заполните поля слева и нажмите «Сформировать пост».</p>
+            </div>
+          {% endif %}
+
+          <div class="result-actions">
+            <div class="action-buttons">
+              <button
+                type="button"
+                class="btn btn-publish"
+                id="publishButton"
+                {% if not post %}disabled{% endif %}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 2 11 13"></path>
+                  <path d="M22 2 15 22l-4-9-9-4 20-7z"></path>
+                </svg>
+                <span id="publishButtonText">Опубликовать пост</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-copy"
+                id="copyButton"
+                data-target="postText"
+                {% if not post %}disabled{% endif %}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Скопировать пост</span>
+              </button>
+            </div>
+            {% if post %}
+              <span class="chars">{{ post|length }} знаков</span>
+            {% endif %}
+          </div>
+          {% if post %}
+            <div class="schedule-box">
+              <div class="schedule-field">
+                <label for="publishDate">Дата и время публикации</label>
+                <input
+                  type="datetime-local"
+                  id="publishDate"
+                  name="publish_date"
+                  step="60"
+                >
+              </div>
+              <button
+                type="button"
+                class="btn btn-schedule"
+                id="scheduleButton"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 7v5l3 2"></path>
+                </svg>
+                <span id="scheduleButtonText">Отложить публикацию</span>
+              </button>
+            </div>
+            <p class="schedule-status" id="scheduleStatus" role="status" aria-live="polite" hidden></p>
+            <p class="publish-note" id="publishNote">Публикация отправит пост в сообщество VK. Можно опубликовать сразу или выбрать дату и время.</p>
+          {% endif %}
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      Сделано на Flask · Без нейросетей и базы данных ·
+      Стиль постов настраивается в <code>voice.md</code>
+    </footer>
+  </div>
+
+  <!-- Сообщение после копирования -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="check" aria-hidden="true">✓</span>
+    <span id="toastText"></span>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
